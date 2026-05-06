@@ -1,5 +1,9 @@
 const emojiRegex = /\p{Extended_Pictographic}/gu;
 const hashtagRegex = /(^|\s)#[\p{L}\p{N}_-]+/gu;
+const anyHashtagRegex = /(^|\s)#[\p{L}\p{N}_-]+/u;
+const writedInHashtag = '#WritedIn';
+const writedInHashtagRegex = /(^|\s)#writedin(?![\p{L}\p{N}_-])/iu;
+const writedInHashtagGlobalRegex = /(^|\s)#writedin(?![\p{L}\p{N}_-])/giu;
 const markdownStrongRegex = /\*\*([^*]+)\*\*/g;
 const markdownBulletRegex = /^\s*[*]\s+/gm;
 const selfIntroRegexes = [
@@ -28,6 +32,20 @@ const limitLines = (text, options) => {
   return lines.slice(0, maxLines).join('\n').trim();
 };
 
+const ensureWritedInHashtag = (text) => {
+  const normalizedPost = text.replace(
+    writedInHashtagGlobalRegex,
+    (_, prefix) => `${prefix}${writedInHashtag}`
+  );
+
+  if (writedInHashtagRegex.test(normalizedPost)) {
+    return normalizedPost;
+  }
+
+  const separator = anyHashtagRegex.test(normalizedPost) ? ' ' : '\n\n';
+  return `${normalizedPost}${separator}${writedInHashtag}`.trim();
+};
+
 export const enforceGenerationOptions = (post, options) => {
   let cleanPost = String(post || '').trim();
 
@@ -49,5 +67,11 @@ export const enforceGenerationOptions = (post, options) => {
     cleanPost = cleanPost.replace(hashtagRegex, '').replace(/[ \t]+$/gm, '');
   }
 
-  return limitLines(cleanPost, options);
+  cleanPost = limitLines(cleanPost, options);
+
+  if (options.useHashtags) {
+    cleanPost = ensureWritedInHashtag(cleanPost);
+  }
+
+  return cleanPost;
 };
