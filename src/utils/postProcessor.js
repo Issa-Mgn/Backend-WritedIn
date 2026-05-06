@@ -1,4 +1,7 @@
 const emojiRegex = /\p{Extended_Pictographic}/gu;
+const minEmojis = 2;
+const maxEmojis = 5;
+const fallbackEmojis = ['\u2728', '\u{1F4A1}', '\u{1F680}', '\u2705', '\u{1F525}'];
 const hashtagRegex = /(^|\s)#[\p{L}\p{N}_-]+/gu;
 const anyHashtagRegex = /(^|\s)#[\p{L}\p{N}_-]+/u;
 const writedInHashtag = '#WritedIn';
@@ -20,6 +23,24 @@ const removeExtraEmojis = (text, maxEmojis) => {
     count += 1;
     return count <= maxEmojis ? emoji : '';
   });
+};
+
+const countEmojis = (text) => text.match(emojiRegex)?.length || 0;
+
+const ensureEmojiRange = (text, requestedMaxEmojis) => {
+  const allowedMaxEmojis = Math.min(Math.max(requestedMaxEmojis || maxEmojis, minEmojis), maxEmojis);
+  let cleanText = removeExtraEmojis(text, allowedMaxEmojis);
+  const emojiCount = countEmojis(cleanText);
+
+  if (emojiCount >= minEmojis) {
+    return cleanText;
+  }
+
+  const missingEmojis = fallbackEmojis
+    .slice(0, Math.min(minEmojis - emojiCount, allowedMaxEmojis - emojiCount))
+    .join(' ');
+
+  return `${cleanText.trimEnd()} ${missingEmojis}`.trim();
 };
 
 const limitLines = (text, options) => {
@@ -60,7 +81,7 @@ export const enforceGenerationOptions = (post, options) => {
   if (!options.useEmojis) {
     cleanPost = cleanPost.replace(emojiRegex, '');
   } else {
-    cleanPost = removeExtraEmojis(cleanPost, options.maxEmojis);
+    cleanPost = ensureEmojiRange(cleanPost, options.maxEmojis);
   }
 
   if (!options.useHashtags) {

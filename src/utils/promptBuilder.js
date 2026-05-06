@@ -1,6 +1,6 @@
 export const buildGenerationPrompt = ({ text, options }) => {
   const emojiRule = options.useEmojis
-    ? `autorises avec moderation (${options.maxEmojis} maximum)`
+    ? `obligatoires avec moderation (entre 2 et ${options.maxEmojis} emojis)`
     : 'interdits, aucun emoji';
 
   const lengthRule = options.allowLongPost
