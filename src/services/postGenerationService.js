@@ -1,7 +1,6 @@
 import { callProvider, getProviderOrder, getProviderStatus } from './aiProviderService.js';
 import { buildGenerationPrompt } from '../utils/promptBuilder.js';
 import { enforceGenerationOptions } from '../utils/postProcessor.js';
-import { buildFallbackPost } from '../utils/fallbackPost.js';
 
 export const getAiStatus = () => ({
   providers: getProviderStatus(),
@@ -34,17 +33,7 @@ export const generatePost = async (inputText, options) => {
     }
   }
 
-  console.warn('Tous les providers IA ont échoué. Utilisation du fallback local.');
-  const fallbackText = buildFallbackPost(inputText, options);
-  const post = enforceGenerationOptions(fallbackText, options);
-
-  return {
-    success: true,
-    post,
-    text: post,
-    provider: 'fallback',
-    providerName: 'Système de secours (Local)',
-    model: 'Rule-based local generator',
-    attempts: errors,
-  };
+  const error = new Error('Tous les providers IA ont échoué.');
+  error.details = errors;
+  throw error;
 };
