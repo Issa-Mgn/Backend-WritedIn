@@ -20,7 +20,7 @@ const toInteger = (value, fallback, min, max) => {
 export const normalizeGenerationOptions = (options = {}) => {
   const normalized = {
     useEmojis: toBoolean(options.useEmojis, DEFAULT_OPTIONS.useEmojis),
-    maxEmojis: toInteger(options.maxEmojis, DEFAULT_OPTIONS.maxEmojis, 0, 5),
+    maxEmojis: toInteger(options.maxEmojis, DEFAULT_OPTIONS.maxEmojis, 0, 10),
     lineCount: toInteger(options.lineCount, DEFAULT_OPTIONS.lineCount, 1, 30),
     allowLongPost: toBoolean(options.allowLongPost, DEFAULT_OPTIONS.allowLongPost),
     useHashtags: toBoolean(options.useHashtags, DEFAULT_OPTIONS.useHashtags),

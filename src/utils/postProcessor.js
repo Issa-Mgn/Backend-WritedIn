@@ -1,7 +1,7 @@
 const emojiRegex = /\p{Extended_Pictographic}/gu;
 const minEmojis = 2;
-const maxEmojis = 5;
-const fallbackEmojis = ['\u2728', '\u{1F4A1}', '\u{1F680}', '\u2705', '\u{1F525}'];
+const maxEmojis = 10;
+const fallbackEmojis = ['\u2728', '\u{1F4A1}', '\u{1F680}', '\u2705', '\u{1F525}', '\u{1F4C8}', '\u{1F4AC}', '\u{1F3AF}', '\u{2708}', '\u{1F389}'];
 const hashtagRegex = /(^|\s)#[\p{L}\p{N}_-]+/gu;
 const anyHashtagRegex = /(^|\s)#[\p{L}\p{N}_-]+/u;
 const writedInHashtag = '#WritedIn';
