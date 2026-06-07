@@ -16,8 +16,8 @@ app.use(express.json({ limit: '1mb' }));
 
 app.get('/', getRoot);
 app.use('/api', healthRoutes);
-app.use('/api', rateLimitMiddleware, firebaseAuthMiddleware, contactRoutes);
-app.use('/api', rateLimitMiddleware, adminEmailAuthMiddleware, emailRoutes);
+app.use('/api/contacts', rateLimitMiddleware, firebaseAuthMiddleware, contactRoutes);
+app.use('/api/admin', rateLimitMiddleware, adminEmailAuthMiddleware, emailRoutes);
 app.use('/api', rateLimitMiddleware, generateRoutes);
 app.use('/', rateLimitMiddleware, generateRoutes);
 
