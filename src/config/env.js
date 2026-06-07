@@ -11,10 +11,19 @@ export const env = {
   port: toNumber(process.env.PORT, 5000),
   nodeEnv: process.env.NODE_ENV || 'development',
   appName: process.env.APP_NAME || 'WritedIn',
+  adminEmailToken: process.env.ADMIN_EMAIL_TOKEN || '',
   clientOrigins: (process.env.CLIENT_ORIGIN || 'http://localhost:5173,http://localhost:5174')
     .split(',')
     .map(origin => origin.trim())
     .filter(Boolean),
+  mail: {
+    resendApiKey: process.env.RESEND_API_KEY || '',
+    from: process.env.RESEND_FROM_EMAIL || '',
+    replyTo: process.env.RESEND_REPLY_TO || '',
+    batchSize: toNumber(process.env.RESEND_BATCH_SIZE, 5),
+    audienceId: process.env.RESEND_AUDIENCE_ID || '',
+    segmentId: process.env.RESEND_SEGMENT_ID || '',
+  },
   ai: {
     timeoutMs: toNumber(process.env.AI_TIMEOUT_MS, 12000),
     maxOutputTokens: toNumber(process.env.AI_MAX_OUTPUT_TOKENS, 900),

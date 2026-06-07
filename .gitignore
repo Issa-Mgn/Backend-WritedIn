@@ -6,6 +6,8 @@ node_modules/
 .env.*
 !.env.example
 !.env.sample
+firebase-service-account
+firebase-service-account.json
 
 # Logs
 logs/
@@ -23,6 +25,7 @@ coverage/
 .cache/
 tmp/
 temp/
+exports/
 
 # Firebase/service credentials
 serviceAccount*.json
