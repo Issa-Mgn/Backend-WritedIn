@@ -1,4 +1,4 @@
-import { broadcastEmailToUsers } from '../services/emailBroadcastService.js';
+import { broadcastEmailToUsers } from '../services/brevoEmailService.js';
 
 export const broadcastEmail = async (req, res) => {
   try {

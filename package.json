@@ -8,12 +8,15 @@
     "dev": "nodemon index.js",
     "check": "node --check index.js",
     "export:contacts": "node scripts/export-resend-contacts.js",
-    "resend:test": "node scripts/send-resend-test.js"
+    "resend:test": "node scripts/send-resend-test.js",
+    "brevo:sync": "node scripts/sync-brevo-contacts.js",
+    "brevo:test": "node scripts/send-brevo-test.js"
   },
   "engines": {
     "node": ">=18"
   },
   "dependencies": {
+    "@getbrevo/brevo": "^6.0.2",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.21.1",

@@ -17,10 +17,20 @@ export const env = {
     .map(origin => origin.trim())
     .filter(Boolean),
   mail: {
+    // Configuration Brevo (nouveau)
+    brevoApiKey: process.env.BREVO_API_KEY || '',
+    brevoListIds: (process.env.BREVO_LIST_IDS || '')
+      .split(',')
+      .map(id => parseInt(id.trim()))
+      .filter(id => !isNaN(id)),
+    
+    // Configuration générale
+    from: process.env.BREVO_FROM_EMAIL || process.env.RESEND_FROM_EMAIL || '',
+    replyTo: process.env.BREVO_REPLY_TO || process.env.RESEND_REPLY_TO || '',
+    batchSize: toNumber(process.env.EMAIL_BATCH_SIZE || process.env.RESEND_BATCH_SIZE, 5),
+    
+    // Ancienne config Resend (rétrocompatibilité)
     resendApiKey: process.env.RESEND_API_KEY || '',
-    from: process.env.RESEND_FROM_EMAIL || '',
-    replyTo: process.env.RESEND_REPLY_TO || '',
-    batchSize: toNumber(process.env.RESEND_BATCH_SIZE, 5),
     audienceId: process.env.RESEND_AUDIENCE_ID || '',
     segmentId: process.env.RESEND_SEGMENT_ID || '',
   },

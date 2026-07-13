@@ -2,7 +2,7 @@
 
 Backend Express pour transformer un texte brut en publication engageante.
 
-Gemini a ete retire. Le backend utilise maintenant un fallback multi-provider:
+Gemini a été retiré. Le backend utilise maintenant un fallback multi-provider:
 
 1. Groq
 2. Mistral AI
@@ -17,13 +17,14 @@ npm run dev
 
 ## Variables d'environnement
 
-Copie `.env.example` vers `.env`, puis ajoute au moins une cle API.
+Copie `.env.example` vers `.env`, puis configure au moins une clé API d'IA et Brevo pour les emails.
 
 ```env
 PORT=5000
 APP_NAME=WritedIn
 CLIENT_ORIGIN=http://localhost:5173,http://localhost:5174,https://writedin.netlify.app
 
+# IA
 GROQ_API_KEY=your_groq_api_key_here
 GROQ_MODEL=llama-3.1-8b-instant
 
@@ -39,44 +40,216 @@ AI_MAX_OUTPUT_TOKENS=900
 RATE_LIMIT_WINDOW_MS=60000
 RATE_LIMIT_MAX_REQUESTS=20
 
-RESEND_API_KEY=re_xxxxxxxxx
-RESEND_FROM_EMAIL=WritedIn <hello@votre-domaine.com>
-RESEND_REPLY_TO=support@votre-domaine.com
-RESEND_BATCH_SIZE=5
-RESEND_AUDIENCE_ID=aud_xxxxxxxxx
-# optionnel, si tu veux aussi ranger les contacts dans un segment Resend:
-# RESEND_SEGMENT_ID=seg_xxxxxxxxx
+# EMAILS BREVO (nouveau système)
+BREVO_API_KEY=xkeysib-xxxxxxxxxx
+BREVO_FROM_EMAIL=WritedIn <hello@votre-domaine.com>
+BREVO_REPLY_TO=support@votre-domaine.com
+BREVO_LIST_IDS=2,5
+EMAIL_BATCH_SIZE=5
 
+# Firebase
 ADMIN_EMAIL_TOKEN=une_cle_admin_longue_et_secrete
 FIREBASE_SERVICE_ACCOUNT_PATH=./firebase-service-account.json
 ```
 
-## Endpoints
+## 📧 Configuration Brevo (Email Marketing)
 
-### Tester Resend sans domaine verifie
+WritedIn utilise maintenant **Brevo** (anciennement Sendinblue) pour l'email marketing automatique.
 
-Pour tester gratuitement avant d'avoir un domaine, utilise l'adresse de test Resend:
+### Pourquoi Brevo ?
+
+- ✅ **300 emails/jour gratuits** (vs 100/mois pour Resend)
+- ✅ **Automatisation native** (workflows, triggers)
+- ✅ **Contacts illimités** sur le plan gratuit
+- ✅ **Templates visuels** drag & drop
+- ✅ **Segmentation avancée**
+- ✅ **Analytics détaillées**
+
+### Étape 1: Créer un compte Brevo
+
+1. Va sur [https://www.brevo.com/](https://www.brevo.com/)
+2. Inscris-toi avec ton email (plan gratuit)
+3. Vérifie ton email
+
+### Étape 2: Obtenir la clé API
+
+1. Dans Brevo, va dans **Settings** (roue dentée en haut à droite)
+2. Clique sur **SMTP & API**
+3. Onglet **API Keys**
+4. Clique sur **Create a new API key**
+5. Nomme-la `WritedIn Server`
+6. Copie la clé (commence par `xkeysib-...`)
+7. Ajoute dans ton `.env`:
 
 ```env
-RESEND_API_KEY=re_xxxxxxxxx
-RESEND_TEST_FROM=WritedIn <onboarding@resend.dev>
-RESEND_REPLY_TO=miganissa334@gmail.com
+BREVO_API_KEY=xkeysib-xxxxxxxxxxxxxxxxxx
 ```
 
-Puis lance:
+### Étape 3: Créer des listes de contacts
+
+1. Dans Brevo, va dans **Contacts** > **Lists**
+2. Clique sur **Create a list**
+3. Crée ces listes:
+   - `WritedIn Users` (tous les utilisateurs)
+   - `WritedIn Marketing` (opt-in newsletter)
+4. Note les **IDs des listes** (nombres visibles dans l'URL ou les paramètres)
+5. Ajoute dans ton `.env`:
+
+```env
+BREVO_LIST_IDS=2,5
+```
+
+*(Remplace 2 et 5 par tes vrais IDs)*
+
+### Étape 4: Configurer le domaine d'envoi
+
+Pour éviter le spam et avoir un meilleur taux de délivrabilité:
+
+1. Va dans **Settings** > **Senders & IP**
+2. Clique sur **Senders**
+3. Ajoute ton domaine (ex: `hello@writedin.com`)
+4. Vérifie le domaine via les enregistrements DNS (SPF, DKIM)
+
+**Pour tester sans domaine:**
+
+```env
+BREVO_FROM_EMAIL=WritedIn <ton-email-brevo@example.com>
+```
+
+### Étape 5: Synchroniser les utilisateurs Firebase
+
+Lance le script de synchronisation pour importer tous les utilisateurs Firebase vers Brevo:
 
 ```bash
-npm run resend:test
+npm run brevo:sync
 ```
 
-Par defaut, le test envoie a `miganissa334@gmail.com`. Pour changer:
+Ce script va:
+- Récupérer tous les utilisateurs Firebase
+- Créer/mettre à jour les contacts dans Brevo
+- Ajouter aux listes marketing uniquement ceux qui ont `marketingEmails: true`
+- Respecter les limites de taux Brevo (150ms entre chaque contact)
+
+**Résultat attendu:**
+
+```
+🚀 Début de la synchronisation Firebase → Brevo...
+
+✅ Créé: user1@example.com (marketing: OUI)
+✅ Mis à jour: user2@example.com (marketing: NON)
+⏭️  Ignoré: disabled@example.com (compte désactivé)
+
+📊 Résumé de la synchronisation:
+   Total d'utilisateurs: 150
+   Synchronisés: 145
+   Ignorés: 3
+   Échecs: 2
+
+✅ Synchronisation terminée !
+```
+
+### Étape 6: Créer une campagne d'automatisation
+
+#### Option A: Automatisation Brevo (recommandé)
+
+1. Dans Brevo, va dans **Automation** > **Create a scenario**
+2. Choisis un trigger:
+   - **Date-based**: Envoyer tous les lundis à 9h
+   - **Contact added to list**: Bienvenue automatique
+3. Configure l'email:
+   - Utilise l'éditeur drag & drop
+   - Personnalise avec `{PRENOM}`, `{NOM}`, etc.
+4. Active le workflow
+
+#### Option B: Envoi manuel via API
+
+Envoie un email à tous les utilisateurs opt-in:
+
+**Dry run (test sans envoi réel):**
 
 ```bash
-TEST_EMAIL=votre-email@example.com npm run resend:test
+curl -X POST http://localhost:5000/api/admin/emails/broadcast \
+  -H "Content-Type: application/json" \
+  -H "x-admin-email-token: ta_cle_admin" \
+  -d "{\"subject\":\"Nouveautés WritedIn\",\"html\":\"<p>Salut {PRENOM}, voici nos nouveautés!</p>\",\"dryRun\":true}"
 ```
 
-Important: `onboarding@resend.dev` sert au test et peut etre limite a l'email du compte Resend.
-Pour envoyer aux vrais utilisateurs, il faudra un domaine verifie.
+**Envoi à un email de test:**
+
+```bash
+curl -X POST http://localhost:5000/api/admin/emails/broadcast \
+  -H "Content-Type: application/json" \
+  -H "x-admin-email-token: ta_cle_admin" \
+  -d "{\"subject\":\"Test WritedIn\",\"html\":\"<p>Ceci est un test</p>\",\"testEmail\":\"ton-email@example.com\"}"
+```
+
+**Envoi à tous les utilisateurs opt-in:**
+
+```bash
+curl -X POST http://localhost:5000/api/admin/emails/broadcast \
+  -H "Content-Type: application/json" \
+  -H "x-admin-email-token: ta_cle_admin" \
+  -d "{\"subject\":\"Nouveautés WritedIn\",\"html\":\"<p>Découvrez nos dernières fonctionnalités!</p>\"}"
+```
+
+### Synchronisation automatique depuis le frontend
+
+Le frontend appelle déjà l'API pour synchroniser les utilisateurs:
+
+- **À l'inscription** si l'utilisateur accepte les emails
+- **Dans les paramètres** quand l'utilisateur change sa préférence
+
+L'endpoint `/api/contacts/brevo-sync` est automatiquement appelé (compatible avec l'ancien `/resend-sync`).
+
+### Template HTML recommandé
+
+Crée un fichier `server/templates/brevo-newsletter.html`:
+
+```html
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WritedIn Newsletter</title>
+</head>
+<body style="font-family: system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+  <div style="text-align: center; margin-bottom: 30px;">
+    <h1 style="color: #4F46E5;">✍️ WritedIn</h1>
+  </div>
+  
+  <p>Salut {{ contact.PRENOM }},</p>
+  
+  <p>Voici les dernières nouveautés de WritedIn...</p>
+  
+  <div style="margin: 30px 0; padding: 20px; background: #F3F4F6; border-radius: 8px;">
+    <h2 style="margin-top: 0;">🚀 Nouveautés</h2>
+    <ul>
+      <li>Nouvelle fonctionnalité X</li>
+      <li>Amélioration Y</li>
+    </ul>
+  </div>
+  
+  <p style="margin-top: 40px; font-size: 12px; color: #6B7280;">
+    Tu reçois cet email car tu es inscrit à WritedIn.<br>
+    <a href="{{ unsubscribe }}">Se désabonner</a>
+  </p>
+</body>
+</html>
+```
+
+### Limites du plan gratuit Brevo
+
+- ✅ 300 emails/jour
+- ✅ Contacts illimités
+- ✅ Logo Brevo dans les emails
+- ⚠️ Pas de support prioritaire
+
+Pour retirer le logo Brevo et augmenter les limites, passe au plan Lite (€25/mois).
+
+
+
+## Endpoints
 
 ### Health
 
@@ -129,75 +302,64 @@ Response:
 }
 ```
 
-### Envoyer un email a tous les utilisateurs depuis Resend
+### Synchronisation contact Brevo
 
-Ce flow est fait pour envoyer directement depuis le dashboard Resend:
+Synchronise l'utilisateur connecté avec Brevo (appelé automatiquement par le frontend):
 
-1. Exporte les contacts Firebase:
+```http
+POST http://localhost:5000/api/contacts/brevo-sync
+Authorization: Bearer <firebase_token>
+Content-Type: application/json
 
-```bash
-npm run export:contacts
+{
+  "marketingOptIn": true
+}
 ```
 
-Le fichier genere est:
+### Broadcast email (admin)
 
-```text
-exports/resend-contacts.csv
-```
+Envoie un email à tous les utilisateurs opt-in via Brevo.
 
-2. Dans Resend, va dans `Audiences` puis importe ce CSV.
-3. Va dans `Broadcasts`, cree un nouveau broadcast, puis colle le HTML de:
-
-```text
-resend/writedin-broadcast.html
-```
-
-4. Envoie d'abord un email de test a ta propre adresse.
-5. Quand le rendu est bon, choisis ton audience et envoie.
-
-Important: ton domaine d'envoi doit etre verifie dans Resend avant l'envoi production.
-
-Pour ajouter automatiquement les nouveaux utilisateurs consentants dans Resend, renseigne `RESEND_AUDIENCE_ID`.
-`RESEND_SEGMENT_ID` est optionnel. Le frontend appelle `POST /api/contacts/resend-sync` seulement quand
-l'utilisateur accepte les emails hebdomadaires WritedIn ou modifie ce choix dans ses parametres.
-La cle Resend reste uniquement cote serveur.
-
-### Envoyer un email ponctuel via API
-
-Cette route recupere uniquement les utilisateurs qui ont `marketingEmails: true` dans Firestore et envoie
-un email individuel avec Resend. Pour les emails hebdomadaires marketing, privilegie `Broadcasts` dans Resend
-avec le template `resend/writedin-broadcast.html`, car le lien `{{{RESEND_UNSUBSCRIBE_URL}}}` est gere par
-Resend dans les Broadcasts/Automations.
-Elle est protegee par le header `x-admin-email-token`.
-
-Avant d'envoyer pour de vrai, fais un dry run:
+**Dry run (simulation):**
 
 ```bash
 curl -X POST http://localhost:5000/api/admin/emails/broadcast \
   -H "Content-Type: application/json" \
-  -H "x-admin-email-token: une_cle_admin_longue_et_secrete" \
-  -d "{\"subject\":\"News WritedIn\",\"text\":\"Salut, voici les nouvelles de WritedIn.\",\"dryRun\":true}"
+  -H "x-admin-email-token: ta_cle_admin" \
+  -d "{\"subject\":\"Nouveautés WritedIn\",\"html\":\"<p>Contenu de l'email</p>\",\"dryRun\":true}"
 ```
 
-Envoyer seulement a une adresse de test:
+**Envoi test:**
 
 ```bash
 curl -X POST http://localhost:5000/api/admin/emails/broadcast \
   -H "Content-Type: application/json" \
-  -H "x-admin-email-token: une_cle_admin_longue_et_secrete" \
-  -d "{\"subject\":\"Test WritedIn\",\"html\":\"<p>Salut, ceci est un test.</p>\",\"testEmail\":\"vous@example.com\"}"
+  -H "x-admin-email-token: ta_cle_admin" \
+  -d "{\"subject\":\"Test\",\"html\":\"<p>Test email</p>\",\"testEmail\":\"ton-email@example.com\"}"
 ```
 
-Envoyer a tous les utilisateurs:
+**Envoi réel:**
 
 ```bash
 curl -X POST http://localhost:5000/api/admin/emails/broadcast \
   -H "Content-Type: application/json" \
-  -H "x-admin-email-token: une_cle_admin_longue_et_secrete" \
-  -d "{\"subject\":\"News WritedIn\",\"html\":\"<p>Salut, voici les nouvelles de WritedIn.</p>\"}"
+  -H "x-admin-email-token: ta_cle_admin" \
+  -d "{\"subject\":\"Newsletter\",\"html\":\"<p>Contenu</p>\"}"
 ```
 
-Important: `RESEND_FROM_EMAIL` doit utiliser un domaine verifie dans Resend pour envoyer en production.
+Response:
+
+```json
+{
+  "success": true,
+  "dryRun": false,
+  "recipients": 150,
+  "sent": 148,
+  "failed": 2,
+  "failures": [],
+  "sampleIds": [...]
+}
+```
 
 ## Options
 
